@@ -34,6 +34,21 @@ func TestGetInAscendingOrder(t *testing.T) {
 	}
 }
 
+func TestGetInAscendingOrderSkipsUnparseable(t *testing.T) {
+	input := []string{"not-a-version", "1.0.0", "also-invalid", "0.9.0"}
+	want := []string{"0.9.0", "1.0.0"}
+
+	got := versions.GetInAscendingOrder(input)
+	if !slices.Equal(got, want) {
+		t.Errorf("GetInAscendingOrder(): got %v, want %v", got, want)
+	}
+
+	onlyInvalid := versions.GetInAscendingOrder([]string{"not-a-version"})
+	if len(onlyInvalid) != 0 {
+		t.Errorf("GetInAscendingOrder(only invalid): got %v, want empty", onlyInvalid)
+	}
+}
+
 func TestMain(m *testing.M) {
 	var err error
 	tmpDir, err = os.MkdirTemp("", "version_test")
