@@ -74,9 +74,9 @@ func createResponse(status int, body string, headers map[string]string) *http.Re
 }
 
 func transformHeaders(original map[string]string) http.Header {
-	result := make(map[string][]string)
+	result := make(http.Header)
 	for k, v := range original {
-		result[k] = []string{v}
+		result.Set(k, v)
 	}
 	return result
 }

@@ -143,8 +143,8 @@ func getWaitPeriod(res *http.Response, err error, attempt int) (time.Duration, e
 	if err == nil {
 		// If HTTP works, check if the server told us when to retry
 		for _, header := range retryHeaders {
-			if value := res.Header[header]; len(value) > 0 {
-				return parseRetryHeader(value[0])
+			if value := res.Header.Get(header); value != "" {
+				return parseRetryHeader(value)
 			}
 		}
 	}
