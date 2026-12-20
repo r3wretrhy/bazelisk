@@ -244,7 +244,7 @@ func (gcs *GCSRepo) GetRollingVersions(bazeliskHome string) ([]string, error) {
 	// rolling release of a new track doesn't exist yet, but there
 	// is already a rolling/ directory since its release candidate
 	// has been pushed.
-	for offset := 1; offset <= 2; offset++ {
+	for offset := 1; offset <= 2 && offset <= len(history); offset++ {
 		current := history[len(history)-offset]
 		versions, err := listDirectoriesInBucket(current + "/rolling/")
 		if err != nil {
@@ -254,7 +254,11 @@ func (gcs *GCSRepo) GetRollingVersions(bazeliskHome string) ([]string, error) {
 		releases := make([]string, 0)
 		for _, v := range versions {
 			if !strings.Contains(v, "rc") {
-				releases = append(releases, strings.Split(v, "/")[2])
+				parts := strings.Split(v, "/")
+				if len(parts) < 3 || parts[2] == "" {
+					continue
+				}
+				releases = append(releases, parts[2])
 			}
 		}
 		if len(releases) > 0 {
