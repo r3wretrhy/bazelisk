@@ -346,13 +346,11 @@ func MaybeDownload(bazeliskHome, url, filename, description, auth string, merger
 }
 
 func getNextURL(headers http.Header) string {
-	links := headers["Link"]
-	if len(links) != 1 {
-		return ""
-	}
-	for _, m := range linkPattern.FindAllStringSubmatch(links[0], -1) {
-		if m[2] == "next" {
-			return m[1]
+	for _, link := range headers.Values("Link") {
+		for _, m := range linkPattern.FindAllStringSubmatch(link, -1) {
+			if m[2] == "next" {
+				return m[1]
+			}
 		}
 	}
 	return ""
