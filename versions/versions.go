@@ -93,21 +93,38 @@ func isFork(value string) bool {
 	return value != "" && value != BazelUpstream
 }
 
+type versionEntry struct {
+	original string
+	parsed   *version.Version
+}
+
+func normalizeForSorting(v string) string {
+	if m := candidatePattern.FindStringSubmatch(v); m != nil {
+		return fmt.Sprintf("%s-rc.%s", m[1], m[2])
+	}
+	if m := candidatePatchPattern.FindStringSubmatch(v); m != nil {
+		return fmt.Sprintf("%s-rc.%s.%s", m[1], m[2], m[3])
+	}
+	return v
+}
+
 // GetInAscendingOrder returns the given versions sorted in ascending order.
 func GetInAscendingOrder(versions []string) []string {
-	wrappers := make([]*version.Version, len(versions))
+	entries := make([]versionEntry, len(versions))
 	for i, v := range versions {
-		wrapper, err := version.NewVersion(v)
+		wrapper, err := version.NewVersion(normalizeForSorting(v))
 		if err != nil {
 			log.Printf("WARN: Could not parse version: %s", v)
 		}
-		wrappers[i] = wrapper
+		entries[i] = versionEntry{original: v, parsed: wrapper}
 	}
-	sort.Sort(version.Collection(wrappers))
+	sort.Slice(entries, func(i, j int) bool {
+		return entries[i].parsed.LessThan(entries[j].parsed)
+	})
 
 	sorted := make([]string, len(versions))
-	for i, w := range wrappers {
-		sorted[i] = w.Original()
+	for i, e := range entries {
+		sorted[i] = e.original
 	}
 	return sorted
 }
