@@ -211,9 +211,10 @@ func DownloadBinary(originURL, destDir, destFile string, config config.Config, v
 		if err != nil {
 			return "", fmt.Errorf("could not create temporary file: %v", err)
 		}
+		renamed := false
 		defer func() {
-			err := tmpfile.Close()
-			if err == nil {
+			tmpfile.Close()
+			if !renamed {
 				os.Remove(tmpfile.Name())
 			}
 		}()
@@ -291,11 +292,14 @@ func DownloadBinary(originURL, destDir, destFile string, config config.Config, v
 			}
 		}
 
-		tmpfile.Close()
+		if err := tmpfile.Close(); err != nil {
+			return "", fmt.Errorf("could not close temporary file %s: %v", tmpfile.Name(), err)
+		}
 		err = os.Rename(tmpfile.Name(), destinationPath)
 		if err != nil {
 			return "", fmt.Errorf("could not move %s to %s: %v", tmpfile.Name(), destinationPath, err)
 		}
+		renamed = true
 	}
 
 	return destinationPath, nil

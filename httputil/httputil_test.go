@@ -370,3 +370,23 @@ func TestNoRetryOnPermanentError(t *testing.T) {
 		t.Fatalf("Expected no retries for permanent error, but got %d", clock.TimesSlept())
 	}
 }
+
+func TestDownloadBinaryCleansUpTempFileOnRenameFailure(t *testing.T) {
+	transport, _ := setUp()
+	url := "http://example.com/bazel"
+	transport.AddResponse(url, 200, "binary-content", nil)
+
+	destDir := t.TempDir()
+	_, err := DownloadBinary(url, destDir, filepath.Join("missing-subdir", "bazel"), config.Null(), false)
+	if err == nil {
+		t.Fatal("expected DownloadBinary to fail when destination parent directory does not exist")
+	}
+
+	entries, err := os.ReadDir(destDir)
+	if err != nil {
+		t.Fatalf("os.ReadDir failed: %v", err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("expected temporary download file to be removed after rename failure, found %d leftover entries", len(entries))
+	}
+}
