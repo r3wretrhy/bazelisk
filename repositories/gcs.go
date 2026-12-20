@@ -155,15 +155,18 @@ func (gcs *GCSRepo) matchingVersions(history []string, opts *core.FilterOpts) ([
 			return []string{}, fmt.Errorf("could not list LTS releases/candidates: %v", err)
 		}
 
-		// Ascending list of rc versions, followed by the release version (if it exists) and a rolling identifier (if there are rolling releases).
-		versions := getVersionsFromGCSPrefixes(prefixes)
-		for vpos := len(versions) - 1; vpos >= 0; vpos-- {
-			curr := versions[vpos]
+		// GCS returns prefixes in lexicographical order (e.g. rc1, rc10, rc2, ..., rc9),
+		// so sort matching candidates semantically before scanning from newest to oldest.
+		candidates := make([]string, 0, len(prefixes))
+		for _, curr := range getVersionsFromGCSPrefixes(prefixes) {
 			if strings.Contains(curr, "rolling") || !opts.Filter(curr) {
 				continue
 			}
-
-			descendingMatches = append(descendingMatches, curr)
+			candidates = append(candidates, curr)
+		}
+		sortedCandidates := versions.GetInAscendingOrder(candidates)
+		for vpos := len(sortedCandidates) - 1; vpos >= 0; vpos-- {
+			descendingMatches = append(descendingMatches, sortedCandidates[vpos])
 			if len(descendingMatches) == opts.MaxResults {
 				return descendingMatches, nil
 			}

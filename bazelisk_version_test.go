@@ -24,6 +24,34 @@ var (
 	tmpDir = ""
 )
 
+func TestGetInAscendingOrder_MultiDigitRC(t *testing.T) {
+	input := []string{"8.0.0rc1", "8.0.0rc10", "8.0.0rc2", "8.0.0rc9", "8.0.0", "8.0.0rc11"}
+	want := []string{"8.0.0rc1", "8.0.0rc2", "8.0.0rc9", "8.0.0rc10", "8.0.0rc11", "8.0.0"}
+
+	got := versions.GetInAscendingOrder(input)
+	if !slices.Equal(got, want) {
+		t.Errorf("GetInAscendingOrder(): got %s, want %s", got, want)
+	}
+}
+
+func TestResolveLatestRcVersion_MultiDigitRC(t *testing.T) {
+	s := setUp(t)
+	// GCS returns prefixes in lexicographical order (rc1, rc10, rc2, ..., rc9).
+	s.AddVersion("8.0.0", false, []int{1, 10, 2, 9}, nil)
+	s.Finish()
+
+	gcs := &repositories.GCSRepo{}
+	repos := core.CreateRepositories(gcs, nil, nil, nil, false)
+	got, _, err := repos.ResolveVersion(tmpDir, versions.BazelUpstream, "last_rc", config.Null())
+	if err != nil {
+		t.Fatalf("Version resolution failed unexpectedly: %v", err)
+	}
+	want := "8.0.0rc10"
+	if got != want {
+		t.Fatalf("Expected version %s, but got %s", want, got)
+	}
+}
+
 func TestGetInAscendingOrder(t *testing.T) {
 	input := []string{"7.0.1rc2", "6.1.0", "6.0.1", "10.11.12", "6.0.0", "7.0.1", "6.0.0rc2", "7.0.1rc1", "10.11.12rc1", "6.0.0rc1"}
 	want := []string{"6.0.0rc1", "6.0.0rc2", "6.0.0", "6.0.1", "6.1.0", "7.0.1rc1", "7.0.1rc2", "7.0.1", "10.11.12rc1", "10.11.12"}
