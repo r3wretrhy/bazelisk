@@ -370,3 +370,47 @@ func TestNoRetryOnPermanentError(t *testing.T) {
 		t.Fatalf("Expected no retries for permanent error, but got %d", clock.TimesSlept())
 	}
 }
+
+func TestGetNextURL(t *testing.T) {
+	tests := []struct {
+		name    string
+		headers http.Header
+		want    string
+	}{
+		{
+			name: "single combined Link header",
+			headers: http.Header{
+				"Link": {`<https://api.github.com/repos/foo/bazel/releases?page=1>; rel="prev", <https://api.github.com/repos/foo/bazel/releases?page=3>; rel="next"`},
+			},
+			want: "https://api.github.com/repos/foo/bazel/releases?page=3",
+		},
+		{
+			name: "multiple Link headers",
+			headers: http.Header{
+				"Link": {
+					`<https://api.github.com/repos/foo/bazel/releases?page=1>; rel="prev"`,
+					`<https://api.github.com/repos/foo/bazel/releases?page=3>; rel="next"`,
+				},
+			},
+			want: "https://api.github.com/repos/foo/bazel/releases?page=3",
+		},
+		{
+			name: "no next relation",
+			headers: http.Header{
+				"Link": {
+					`<https://api.github.com/repos/foo/bazel/releases?page=1>; rel="prev"`,
+					`<https://api.github.com/repos/foo/bazel/releases?page=1>; rel="first"`,
+				},
+			},
+			want: "",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := getNextURL(tc.headers); got != tc.want {
+				t.Fatalf("getNextURL() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
